@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Result</title>
+<style>
+/* === Your existing CSS unchanged === */
+body,html{margin:0;font-family:Arial;background:#f5f5f5;user-select:none;padding-top:0;}
+.header{width:100%;background:#f4b183;color:#5a2e00;position:fixed;top:0;left:0;padding:8px 0;box-shadow:0 2px 4px rgba(0,0,0,0.1);z-index:1000;height:80px;}
+.header-inner{max-width:1000px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;}
+.school-logo{width:60px;height:60px;object-fit:contain;}
+.school-text{display:flex;flex-direction:column;line-height:1.1;}
+.school-name{font-weight:bold;font-size:26px;color:#8a3f00;letter-spacing:1px;}
+.school-address{font-size:13px;color:#5a2e00;}
+.footer{width:100%;background:#f4b183;padding:6px 10px;position:fixed;bottom:0;left:0;font-size:13px;margin:0;display:flex;justify-content:space-between;align-items:center;}
+.result-wrapper{max-width:900px;margin:80px auto 80px auto;padding:20px;background:#fff;position:relative;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+td,th{border:1px solid #000;padding:6px;text-align:left;color:#000;}
+.personal-header td:first-child,.personal-header td:nth-child(2){background:#f4b183;font-weight:bold;}
+.table-title{background:#f4b183;font-weight:bold;}
+.photo-cell{width:120px;height:160px;padding:0;text-align:center;vertical-align:middle;background:transparent !important;border:1px solid #000;}
+.photo{width:120px;height:160px;object-fit:cover;display:block;margin:auto;border:1px solid #000;}
+button{background:#f4b183;border:none;padding:8px 16px;margin:5px;font-weight:bold;cursor:pointer;}
+.disclaimer{margin-top:10px;font-size:14px;text-align:center;}
+#errorModal{display:none;position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.5);}
+.modal-content{background:#fff;width:300px;margin:15% auto;padding:20px;text-align:center;}
+.icon{font-size:40px;color:red;}
+.message{font-weight:bold;margin:10px 0;}
+#loading{display:none;margin-top:10px}
+.spinner{border:4px solid #eee;border-top:4px solid #f4b183;width:30px;height:30px;border-radius:50%;margin:auto;animation:spin 1s linear infinite;}
+@keyframes spin{100%{transform:rotate(360deg);}}
+#searchContainer{position:fixed;top:55%;left:50%;transform:translate(-50%,-50%);background:#fff;padding:30px 40px;border:2px solid #f4b183;border-radius:10px;min-width:400px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,0.2);}
+#searchContainer .search-row{display:flex;gap:10px;margin-bottom:10px;}
+#searchContainer select,input{flex:1;padding:12px;font-size:16px;border:1px solid #f4b183;border-radius:6px;outline:none;transition:0.3s;}
+#searchContainer select:focus,input:focus{border-color:#e69138;box-shadow:0 0 5px rgba(244,145,56,0.5);}
+#searchContainer button{width:100%;padding:12px;background:linear-gradient(90deg,#f4b183,#e69138);color:#fff;font-weight:bold;border:none;border-radius:6px;cursor:pointer;transition:0.3s;}
+#searchContainer button:hover{background:linear-gradient(90deg,#e69138,#f4b183);transform:translateY(-2px);box-shadow:0 4px 8px rgba(0,0,0,0.2);}
+@media print{
+  body, html { margin:0; padding:0; }
+  .header { position:relative; top:0; width:100%; }
+  .result-wrapper { margin:0 auto; padding:0; max-width:100%; }
+  body * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #printArea { position:relative; width:100%; }
+  button { display:none !important; }
+  .footer { display:block; position:relative; background:#f4b183 !important; color:#5a2e00 !important; }
+  table { page-break-inside: avoid; border-collapse: collapse; }
+}
+@media (max-width:600px){.header-inner{flex-direction:column;align-items:flex-start;gap:5px;padding:5px;}}
+.photo-cell img.photo{width:100px;height:130px;object-fit:cover;display:block;margin:auto;border:1px solid #000;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/6/6e/School_Icon.png" class="school-logo">
+    <div class="school-text">
+      <div class="school-name">ABC PUBLIC SCHOOL</div>
+      <div class="school-address">Village Rampur, Bhopal (M.P.)</div>
+    </div>
+  </div>
+</div>
+
+<div id="searchContainer">
+  <div class="search-row">
+    <select id="classSelect"><option value="">Select Class</option></select>
+    <input type="text" id="roll" placeholder="Enter Roll Number">
+  </div>
+  <button onclick="search()">Search</button>
+  <div id="loading"><div class="spinner"></div><div>Please wait...</div></div>
+</div>
+
+<div class="result-wrapper" id="resultWrapper" style="display:none"><div id="result"></div></div>
+
+<div class="footer">
+  <div style="color:#000;font-weight:bold;">© 2026 ABC Public School. All rights reserved;</div>
+  <div style="display:flex; gap:15px; color:#000; font-weight:bold; flex-wrap:wrap; padding-right:10px; justify-content:flex-start;">
+    <span id="userIP">IP: Detecting...</span>
+    <span id="dateTimeFooter" style="margin-left:15px;">Date & Time</span>
+    <span id="onlineCount" style="margin-left:15px;">Users Online: 1</span>
+  </div>
+</div>
+
+<div id="errorModal">
+  <div class="modal-content">
+    <div class="icon">&#9888;</div>
+    <div class="message">Student not found!</div>
+    <button onclick="closeModal()">OK</button>
+  </div>
+</div>
+
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyN2MLdW9I8_NeCvEZXeSpqAIUSyt3mEo51QxVfc4rmmQ2gZrOUiUGhS8G7iKx5knJ8/exec"; // Replace with your GAS Web App URL
+
+// ===== Maintenance check =====
+async function checkMaintenance(){
+  try{
+    const res = await fetch(GAS_URL);
+    const data = await res.json();
+    if(data.maintenance){
+      window.location.href = "maintenance.html"; // redirect if maintenance active
+    }
+  }catch(e){console.error("Maintenance check failed", e);}
+}
+checkMaintenance(); // call immediately
+
+// ===== Existing JS unchanged =====
+function showError(msg){document.querySelector("#errorModal .message").textContent=msg;document.getElementById("errorModal").style.display="block";}
+function closeModal(){document.getElementById("errorModal").style.display="none";}
+function escapeHTML(str){if(!str) return "";return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+(function(){ const ipField = document.getElementById('userIP'); ipField.textContent = "IP: Detecting..."; fetch('https://api.ipify.org?format=json').then(res=>res.json()).then(data=>{ipField.textContent="IP: "+data.ip}).catch(err=>{ipField.textContent="IP: N/A";});})();
+(function(){ const dt=document.getElementById('dateTimeFooter'); function update(){dt.textContent=new Date().toLocaleString();} update(); setInterval(update,1000);})();
+const onlineUsers=new Set(); const uid=Date.now()+Math.random(); onlineUsers.add(uid);
+function updateOnlineCount(){document.getElementById('onlineCount').textContent="Users Online: "+onlineUsers.size;}
+updateOnlineCount(); window.addEventListener("beforeunload",()=>{onlineUsers.delete(uid);updateOnlineCount();}); setInterval(updateOnlineCount,1000);
+
+// ===== Fetch classes =====
+async function populateClasses(){
+  try{
+    const res = await fetch(GAS_URL, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({getSheets:true, token: uid})
+    });
+    const data = await res.json();
+    if(data.length){
+      const select=document.getElementById("classSelect");
+      data.forEach(s=>{
+        const opt=document.createElement("option");
+        opt.value=s;
+        opt.textContent=s;
+        select.appendChild(opt);
+      });
+    }
+  }catch(e){console.error(e);}
+}
+populateClasses();
+
+// ===== Search student =====
+async function search(){
+  const roll=document.getElementById("roll").value.trim();
+  const sheetName=document.getElementById("classSelect").value;
+  if(!sheetName){showError("Please select a class!");return;}
+  if(!roll){showError("Please enter roll number!");return;}
+  const loading=document.getElementById("loading");
+  loading.style.display="block";
+
+  try{
+    const res = await fetch(GAS_URL, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({roll, sheet:sheetName, token: uid})
+    });
+    const data = await res.json();
+    loading.style.display="none";
+
+    if(data.error){showError(escapeHTML(data.error)); return;}
+
+    const s=data.student, subs=data.subjects, totals=data.totals;
+    let html=`<div id="printArea"><table><tr class="personal-header"><td colspan="2">Personal Details</td><td rowspan="6" class="photo-cell"><img class="photo" src="${s.photo}"></td></tr>`;
+    html+=`<tr><td>Student Name</td><td>${escapeHTML(s.name)}</td></tr>`;
+    html+=`<tr><td>Father Name</td><td>${escapeHTML(s.father)}</td></tr>`;
+    html+=`<tr><td>Class</td><td>${escapeHTML(data.sheetName||"")}</td></tr>`;
+    html+=`<tr><td>Roll Number</td><td>${escapeHTML(s.roll)}</td></tr>`;
+    html+=`<tr><td>Date Of Birth</td><td>${escapeHTML(s.dob)}</td></tr></table>`;
+    html+=`<table><tr class="table-title"><th>Subject</th><th>Obtained</th><th>Total</th><th>Remark</th></tr>`;
+    let overallPass=true, obt=0, max=0;
+    subs.forEach(sub=>{
+      const o=Number(s[sub])||0;
+      const t=Number(totals[sub])||0;
+      obt+=o; max+=t;
+      const subPass=o>=t*0.33;
+      if(!subPass) overallPass=false;
+      html+=`<tr><td>${sub.charAt(0).toUpperCase()+sub.slice(1)}</td><td>${o}</td><td>${t}</td><td>${subPass?"PASS":"FAIL"}</td></tr>`;
+    });
+    const per=(max>0)?((obt/max*100).toFixed(2)):"0.00";
+    html+=`</table><table><tr class="table-title"><td>Grand Total</td><td>Percentage</td><td>Result</td></tr><tr><td>${obt}/${max}</td><td>${per}%</td><td>${overallPass?"PASS":"FAIL"}</td></tr></table>`;
+    html+=`<div class="disclaimer">This is a computer-generated provisional result.</div><div style="text-align:center;margin-top:10px"><button onclick="window.print()">Print</button><button onclick="goBack()">Return</button></div></div>`;
+
+    document.getElementById("searchContainer").style.display="none";
+    document.getElementById("resultWrapper").style.display="block";
+    document.getElementById("result").innerHTML=html;
+  }catch(e){loading.style.display="none"; showError("Server error!"); console.error(e);}
+}
+
+function goBack(){
+  document.getElementById("resultWrapper").style.display="none";
+  document.getElementById("searchContainer").style.display="block";
+  document.getElementById("roll").value="";
+  document.getElementById("classSelect").selectedIndex=0;
+}
+
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',function(e){if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&['I','J','C'].includes(e.key))||(e.ctrlKey&&e.key==='U'))e.preventDefault();});
+(function(){const threshold=160;setInterval(function(){if(window.outerWidth-window.innerWidth>threshold||window.outerHeight-window.innerHeight>threshold){document.body.innerHTML='';}},1000);})();
+</script>
+</body>
+</html>
